@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+    override fun onRequestPermissionsResult(code: Int, perms: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(code, perms, results)
         loadLibrary()
     }
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
 
     private fun play(list: List<Song>, start: Int, shuffle: Boolean = false) {
         val p = player ?: return
-        p.isShuffleModeEnabled = shuffle || prefs.getBoolean("shuffle", false)
+        p.shuffleModeEnabled = shuffle || prefs.getBoolean("shuffle", false)
         p.setMediaItems(list.map(::item), start, 0)
         p.prepare(); p.play()
         show(Page("Now Playing", null))
@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
         return Page("Settings", listOf(
             Row("Shuffle", right = { if (prefs.getBoolean("shuffle", false)) "Songs" else "Off" }) {
                 val on = !prefs.getBoolean("shuffle", false)
-                prefs.edit().putBoolean("shuffle", on).apply(); player?.isShuffleModeEnabled = on
+                prefs.edit().putBoolean("shuffle", on).apply(); player?.shuffleModeEnabled = on
             },
             Row("Repeat", right = { repeatNames[player?.repeatMode ?: 0] }) {
                 player?.run { repeatMode = (repeatMode + 1) % 3 }
