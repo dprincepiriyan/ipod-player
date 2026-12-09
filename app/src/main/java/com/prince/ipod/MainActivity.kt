@@ -3,8 +3,6 @@ package com.prince.ipod
 import android.Manifest
 import android.content.ComponentName
 import android.content.ContentUris
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.AudioAttributes
@@ -21,6 +19,7 @@ import android.provider.MediaStore.Audio.Media
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -70,7 +69,7 @@ class MainActivity : ComponentActivity() {
             })
             v.art = p.mediaMetadata.artworkData?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             v.invalidate()
-        }, mainExecutor)
+        }, ContextCompat.getMainExecutor(this))
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
@@ -81,7 +80,7 @@ class MainActivity : ComponentActivity() {
     private val refresh = object : Runnable {
         override fun run() {
             if (SystemClock.uptimeMillis() > modeUntil) v.mode = 0
-            v.battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) ?: 100
+            v.battery = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
             v.invalidate()
             ui.postDelayed(this, 500)
         }
@@ -122,7 +121,7 @@ class MainActivity : ComponentActivity() {
 
     private fun play(list: List<Song>, start: Int, shuffle: Boolean = false) {
         val p = player ?: return
-        p.shuffleModeEnabled = shuffle || prefs.getBoolean("shuffle", false)
+        p.isShuffleModeEnabled = shuffle || prefs.getBoolean("shuffle", false)
         p.setMediaItems(list.map(::item), start, 0)
         p.prepare(); p.play()
         show(Page("Now Playing", null))
@@ -147,7 +146,7 @@ class MainActivity : ComponentActivity() {
     ))
 
     private fun groups(title: String, key: (Song) -> String): Page {
-        val g = songs.groupBy(key).toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        val g = songs.groupBy(key).entries.sortedBy { it.key.lowercase() }
         if (g.isEmpty()) return songList(title, emptyList())
         return Page(title, g.map { (name, list) ->
             Row(name, true) { show(songList(name, list.sortedWith(compareBy({ it.album.lowercase() }, { it.track }, { it.title.lowercase() })))) }
@@ -163,7 +162,7 @@ class MainActivity : ComponentActivity() {
         return Page("Settings", listOf(
             Row("Shuffle", right = { if (prefs.getBoolean("shuffle", false)) "Songs" else "Off" }) {
                 val on = !prefs.getBoolean("shuffle", false)
-                prefs.edit().putBoolean("shuffle", on).apply(); player?.shuffleModeEnabled = on
+                prefs.edit().putBoolean("shuffle", on).apply(); player?.isShuffleModeEnabled = on
             },
             Row("Repeat", right = { repeatNames[player?.repeatMode ?: 0] }) {
                 player?.run { repeatMode = (repeatMode + 1) % 3 }

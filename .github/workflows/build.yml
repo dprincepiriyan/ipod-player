@@ -10,6 +10,10 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.11.1" }
-      - run: gradle assembleRelease
+      # logs need a login to read, so surface compiler errors as public annotations
+      - run: |
+          gradle assembleRelease 2>&1 | tee build.log; rc=${PIPESTATUS[0]}
+          [ $rc = 0 ] || echo "::error::$(grep -E '^e: |error:|What went wrong' -A4 build.log | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          exit $rc
       - uses: actions/upload-artifact@v4
         with: { name: ipod-apk, path: app/build/outputs/apk/release/*.apk }
