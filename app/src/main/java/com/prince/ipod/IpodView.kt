@@ -230,7 +230,7 @@ class IpodView(ctx: Context) : View(ctx) {
             MotionEvent.ACTION_MOVE -> if (onScreen) { // phone-style swipe on the screen: finger up = down the list
                 while (lastY - e.y > rowH) { lastY -= rowH; tick(1) }
                 while (e.y - lastY > rowH) { lastY += rowH; tick(-1) }
-            } else if (r < rc * 0.5f) lastA = a // angle is jumpy near the center, so only start counting on the wheel
+            } else if (r < rc) lastA = a // only count turns on the ring, so a shaky center tap never scrolls
             else {
                 var d = a - lastA
                 if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI
