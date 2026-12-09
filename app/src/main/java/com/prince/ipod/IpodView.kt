@@ -213,18 +213,25 @@ class IpodView(ctx: Context) : View(ctx) {
 
     // ---------- touch ----------
 
-    private var lastA = 0.0; private var acc = 0.0; private var moved = false; private var downR = 0f
+    private var lastA = 0.0; private var acc = 0.0; private var moved = false
+    private var onScreen = false; private var lastY = 0f
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         val dx = e.x - cx; val dy = e.y - cy; val r = hypot(dx, dy); val a = atan2(dy.toDouble(), dx.toDouble())
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                onScreen = scr.contains(e.x, e.y); lastY = e.y; moved = false
+                if (onScreen) { pressed = null; return true }
                 if (r > rr) return false
-                downR = r; lastA = a; acc = 0.0; moved = false
+                lastA = a; acc = 0.0; moved = false
                 pressed = when { r < rc -> Btn.SELECT; abs(dx) > abs(dy) -> if (dx > 0) Btn.NEXT else Btn.PREV; dy < 0 -> Btn.MENU; else -> Btn.PLAY }
                 invalidate()
             }
-            MotionEvent.ACTION_MOVE -> if (downR >= rc) {
+            MotionEvent.ACTION_MOVE -> if (onScreen) { // phone-style swipe on the screen: finger up = down the list
+                while (lastY - e.y > rowH) { lastY -= rowH; tick(1) }
+                while (e.y - lastY > rowH) { lastY += rowH; tick(-1) }
+            } else if (r < rc * 0.5f) lastA = a // angle is jumpy near the center, so only start counting on the wheel
+            else {
                 var d = a - lastA
                 if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI
                 lastA = a; acc += d
